@@ -1,0 +1,399 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hey Jarvis AI</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #080e19;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+header {
+  background: #101d31;
+  padding: 18px;
+  text-align: center;
+  border-bottom: 1px solid #00c8ff;
+}
+header h2 {
+  color: #00d9ff;
+  margin: 0;
+  font-size: 25px;
+}
+header p {
+  color: #8ca8c8;
+  margin-bottom: 0;
+}
+.container {
+  max-width: 600px;
+  margin: auto;
+  padding: 15px;
+}
+.status {
+  text-align: center;
+  color: #00e6a0;
+  margin: 12px;
+}
+#chat {
+  height: 55vh;
+  overflow-y: auto;
+  padding: 12px;
+  background: #101a2b;
+  border-radius: 15px;
+  border: 1px solid #20334d;
+}
+.message {
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 12px;
+  max-width: 85%;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.user {
+  background: #075c83;
+  margin-left: auto;
+}
+.jarvis {
+  background: #24334b;
+  margin-right: auto;
+}
+.controls {
+  margin-top: 15px;
+}
+select, input, button {
+  font-size: 16px;
+  border: none;
+  border-radius: 10px;
+  padding: 13px;
+}
+select {
+  background: #172840;
+  color: white;
+  width: 100%;
+  margin-bottom: 12px;
+}
+.input-area {
+  display: flex;
+  gap: 7px;
+}
+input {
+  min-width: 0;
+  flex: 1;
+  background: #172840;
+  color: white;
+  outline: none;
+}
+button {
+  cursor: pointer;
+  background: #00bce9;
+  color: #001421;
+  font-weight: bold;
+}
+.mic {
+  background: #00d69a;
+}
+.stop {
+  background: #ed5264;
+  color: white;
+}
+.extra {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.extra button {
+  flex: 1;
+}
+.note {
+  color: #849bb6;
+  text-align: center;
+  font-size: 12px;
+  margin-top: 18px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>⚡ HEY JARVIS AI</h2>
+  <p>Your Personal Voice Assistant</p>
+</header>
+
+<div class="container">
+
+  <div class="status" id="status">
+    ● Jarvis Online
+  </div>
+
+  <select id="language">
+    <option value="bn-BD">বাংলা (Bangladesh)</option>
+    <option value="en-US">English (USA)</option>
+  </select>
+
+  <div id="chat">
+    <div class="message jarvis">
+      🤖 Hello! আমি Jarvis AI। আমাকে কিছু জিজ্ঞাসা করো!
+    </div>
+  </div>
+
+  <div class="controls">
+
+    <div class="input-area">
+      <input
+        id="userInput"
+        type="text"
+        placeholder="এখানে লিখুন..."
+      >
+      <button onclick="sendMessage()">Send</button>
+    </div>
+
+    <div class="extra">
+      <button class="mic" onclick="startListening()">
+        🎤 Speak
+      </button>
+      <button class="stop" onclick="stopVoice()">
+        🔇 Stop Voice
+      </button>
+    </div>
+
+    <div class="extra">
+      <button onclick="clearChat()">Clear Chat</button>
+    </div>
+
+  </div>
+
+  <div class="note">
+    Hey Jarvis AI | Personal Assistant
+  </div>
+
+</div>
+
+<script>
+const chat = document.getElementById("chat");
+const input = document.getElementById("userInput");
+const statusText = document.getElementById("status");
+const language = document.getElementById("language");
+
+let recognition = null;
+
+function addMessage(text, type) {
+  const div = document.createElement("div");
+  div.className = "message " + type;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) {
+    statusText.textContent = "Voice output not supported";
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = language.value;
+  utterance.rate = 0.95;
+  utterance.pitch = 1;
+
+  const voices = window.speechSynthesis.getVoices();
+
+  const selectedVoice = voices.find(v =>
+    v.lang.toLowerCase() === language.value.toLowerCase()
+  ) || voices.find(v =>
+    v.lang.toLowerCase().startsWith(
+      language.value.substring(0, 2).toLowerCase()
+    )
+  );
+
+  if (selectedVoice) {
+    utterance.voice = selectedVoice;
+  }
+
+  utterance.onstart = () => {
+    statusText.textContent = "🔊 Jarvis Speaking...";
+  };
+
+  utterance.onend = () => {
+    statusText.textContent = "● Jarvis Online";
+  };
+
+  utterance.onerror = () => {
+    statusText.textContent = "Voice playback error";
+  };
+
+  window.speechSynthesis.speak(utterance);
+}
+
+function getReply(message) {
+  const msg = message.toLowerCase();
+
+  if (
+    msg.includes("hello") ||
+    msg.includes("hi") ||
+    msg.includes("হ্যালো") ||
+    msg.includes("হাই")
+  ) {
+    return "Hello! আমি Jarvis। কেমন আছো?";
+  }
+
+  if (
+    msg.includes("your name") ||
+    msg.includes("তোমার নাম")
+  ) {
+    return "আমার নাম Hey Jarvis AI।";
+  }
+
+  if (
+    msg.includes("how are you") ||
+    msg.includes("কেমন আছো")
+  ) {
+    return "আমি ভালো আছি! তোমাকে সাহায্য করতে প্রস্তুত।";
+  }
+
+  if (
+    msg.includes("time") ||
+    msg.includes("সময়") ||
+    msg.includes("সময়")
+  ) {
+    return "বর্তমান সময় " +
+      new Date().toLocaleTimeString();
+  }
+
+  if (
+    msg.includes("date") ||
+    msg.includes("তারিখ")
+  ) {
+    return "আজকের তারিখ " +
+      new Date().toLocaleDateString();
+  }
+
+  if (
+    msg.includes("thank") ||
+    msg.includes("ধন্যবাদ")
+  ) {
+    return "তোমাকে স্বাগতম! সবসময় পাশে আছি।";
+  }
+
+  if (
+    msg.includes("who created you") ||
+    msg.includes("তোমাকে কে বানিয়েছে")
+  ) {
+    return "আমাকে একটি ওয়েব অ্যাসিস্ট্যান্ট হিসেবে তৈরি করা হয়েছে।";
+  }
+
+  if (
+    msg.includes("bye") ||
+    msg.includes("বিদায়")
+  ) {
+    return "বিদায়! আবার কথা হবে।";
+  }
+
+  return "দুঃখিত! এই প্রশ্নের উত্তর আমার কাছে এখনো নেই। অন্যভাবে প্রশ্ন করো।";
+}
+
+function sendMessage() {
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  addMessage("👤 " + message, "user");
+
+  input.value = "";
+
+  const reply = getReply(message);
+
+  setTimeout(() => {
+    addMessage("🤖 " + reply, "jarvis");
+    speak(reply);
+  }, 400);
+}
+
+input.addEventListener("keydown", function(event) {
+  if (event.key === "Enter") {
+    sendMessage();
+  }
+});
+
+function startListening() {
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    statusText.textContent =
+      "Speech recognition not supported. Use Chrome.";
+    return;
+  }
+
+  if (recognition) {
+    recognition.stop();
+  }
+
+  recognition = new SpeechRecognition();
+  recognition.lang = language.value;
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  recognition.onstart = function() {
+    statusText.textContent = "🎤 Listening...";
+  };
+
+  recognition.onresult = function(event) {
+    const result =
+      event.results[0][0].transcript;
+
+    input.value = result;
+    statusText.textContent = "● Jarvis Online";
+    sendMessage();
+  };
+
+  recognition.onerror = function(event) {
+    statusText.textContent =
+      "Microphone Error: " + event.error;
+  };
+
+  recognition.onend = function() {
+    if (statusText.textContent === "🎤 Listening...") {
+      statusText.textContent = "● Jarvis Online";
+    }
+  };
+
+  try {
+    recognition.start();
+  } catch (error) {
+    statusText.textContent = "Please try again";
+  }
+}
+
+function stopVoice() {
+  if (recognition) {
+    recognition.stop();
+  }
+
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+
+  statusText.textContent = "● Jarvis Online";
+}
+
+function clearChat() {
+  stopVoice();
+  chat.innerHTML = "";
+  addMessage("🤖 Hello! আমি Jarvis AI। আবার কথা শুরু করি!", "jarvis");
+}
+</script>
+
+</body>
+</html>
